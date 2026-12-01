@@ -248,7 +248,6 @@ const Form = () => {
 
   const shortLabels = ["General", "Bug report", "Feature"];
 
-  /* one layout for the bug and feature forms, wired to the same setters */
   const renderIssueForm = (kind: "bug" | "feature") => {
     const data = kind === "bug" ? bug : feature;
     const update = (patch: Partial<Bug>) =>
@@ -383,7 +382,6 @@ const Form = () => {
 
       <div className="relative z-10 flex min-h-screen items-start justify-center px-4 py-8 sm:items-center sm:py-14">
         <div className="fsf-card w-full max-w-[560px]">
-          {/* brand */}
           <div className="mb-6 flex items-center justify-center gap-2.5">
             <span className="grid h-8 w-8 place-items-center rounded-lg bg-indigo-500 text-white">
               <HiOutlineSparkles size={18} />
@@ -405,7 +403,6 @@ const Form = () => {
               </p>
             </div>
 
-            {/* segmented control with sliding indicator */}
             <div className="px-6 pb-7 pt-7 sm:px-9">
               <div
                 role="tablist"
@@ -441,11 +438,9 @@ const Form = () => {
 
             <div className="border-t border-white/[0.06]" />
 
-            {/* form body */}
             <div className="px-6 py-7 sm:px-9 sm:py-8">
               {selectedSection === "General Feedback" ? (
                 <div className="space-y-8">
-                  {/* rating */}
                   <div>
                     <div className="flex items-baseline justify-between">
                       <h2 className="text-sm font-medium text-zinc-200">Rate Us</h2>
@@ -476,7 +471,6 @@ const Form = () => {
                     </div>
                   </div>
 
-                  {/* feedback */}
                   <Field
                     label="Your feedback"
                     hint={`${feedback.feedback.length} characters`}
@@ -493,7 +487,6 @@ const Form = () => {
                     />
                   </Field>
 
-                  {/* emotions */}
                   <div>
                     <h2 className="text-sm font-medium text-zinc-200">
                       How was your experience*

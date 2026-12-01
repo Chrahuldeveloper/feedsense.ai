@@ -463,38 +463,38 @@ export default class dbService {
           const subscription = docSnap.data()?.subscription;
 
           if (subscription === "Pro") {
-            const headersList = {
-              Accept: "*/*",
-              "Content-Type": "application/json",
-            };
+            // const headersList = {
+            //   Accept: "*/*",
+            //   "Content-Type": "application/json",
+            // };
 
-            const bodyContent = JSON.stringify({ message: data.feedback });
+            // const bodyContent = JSON.stringify({ message: data.feedback });
 
-            const response = await fetch(
-              " https://user-conversation-worker.chrahulofficial.workers.dev",
-              {
-                method: "POST",
-                body: bodyContent,
-                headers: headersList,
-              }
-            );
+            // const response = await fetch(
+            //   " https://user-conversation-worker.chrahulofficial.workers.dev",
+            //   {
+            //     method: "POST",
+            //     body: bodyContent,
+            //     headers: headersList,
+            //   }
+            // );
 
-            const responseData = await response.text();
-            console.log(responseData);
-            const plainObject = JSON.parse(responseData);
+            // const responseData = await response.text();
+            // console.log(responseData);
+            // const plainObject = JSON.parse(responseData);
 
-            console.log("Parsed response:", plainObject);
+            // console.log("Parsed response:", plainObject);
 
-            updatedFeedback[updatedFeedback.length - 1] = {
-              ...newFeedback,
-              parsedFeedback: plainObject,
-            };
+            // updatedFeedback[updatedFeedback.length - 1] = {
+            //   ...newFeedback,
+            //   parsedFeedback: plainObject,
+            // };
 
-            websites[websiteIndex].feedback = updatedFeedback;
-            await updateDoc(userDocRef, { websites });
-            console.log(
-              "Parsed feedback added to specific feedback entry in Firestore."
-            );
+            // websites[websiteIndex].feedback = updatedFeedback;
+            // await updateDoc(userDocRef, { websites });
+            // console.log(
+            //   "Parsed feedback added to specific feedback entry in Firestore."
+            // );
           }
         } else {
           return;
