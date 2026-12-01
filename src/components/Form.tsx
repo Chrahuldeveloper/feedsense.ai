@@ -46,7 +46,6 @@ interface Bug {
 
 type Feature = Bug;
 
-/* UI-only tokens */
 const fieldClass =
   "w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-[15px] text-white placeholder:text-zinc-600 outline-none transition hover:border-white/20 focus:border-indigo-400/70 focus:bg-white/[0.05] focus:ring-4 focus:ring-indigo-400/15";
 
@@ -567,3 +566,9 @@ const Form = () => {
 };
 
 export default Form;
+
+
+
+
+
+

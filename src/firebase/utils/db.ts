@@ -198,7 +198,7 @@ export default class dbService {
     }
   }
 
-  async checkifSubscribed( 
+  async checkifSubscribed(
     userId: string,
     websiteName: string
   ): Promise<boolean> {
@@ -380,7 +380,10 @@ export default class dbService {
         const totalWebsites = websites.length;
 
         const totalTasksFinished = docSnap.data()?.totalTasksFinished || 0;
-        let totalIncompleteTasks = totalFeedback - totalTasksFinished || 0;
+        let totalIncompleteTasks = docSnap.data()?.websites.reduce((total: any, website: any) => {
+          return total + website.bugs.length
+        }, 0)
+
 
         if (totalIncompleteTasks < 0) {
           totalIncompleteTasks = 0;
