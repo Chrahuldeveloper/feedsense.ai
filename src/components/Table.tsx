@@ -243,6 +243,21 @@ const Table = () => {
 
   useEffect(()=>{
 
+    const checkNotifications = async ()=>{
+      
+      try{
+
+        const notifications = await 
+
+
+
+      } catch(error) {
+        console.log(error)
+      }
+
+    }
+
+
 
   },[])
 

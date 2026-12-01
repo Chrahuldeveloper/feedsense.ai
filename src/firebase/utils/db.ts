@@ -427,6 +427,34 @@ export default class dbService {
     }
   }
 
+
+  async sendNotification(
+    userID: string,
+    websiteName: string,
+    notificationType: string,
+    notification: string
+  ) {
+    try {
+      const userDocRef = doc(db, "USERS", userID);
+
+      const newNotification = {
+        websiteName,
+        notificationType,
+        message: notification,
+        createdAt: new Date(),
+        read: false
+      };
+
+      await updateDoc(userDocRef, {
+        notifications: [newNotification]
+      });
+
+    } catch (error) {
+      console.error("Error updating notification:", error);
+    }
+  }
+
+
   async saveFeedback(
     userID: string,
     websiteName: string,
@@ -458,7 +486,7 @@ export default class dbService {
 
           await updateDoc(userDocRef, { websites });
 
-          sendNotification(
+          await sendNotification(
             userID,
             websiteName,
             "feedback",
@@ -515,32 +543,15 @@ export default class dbService {
   }
 
 
-  async sendNotification(
-    userID: string,
-    websiteName: string,
-    notificationType: string,
-    notification: string
-  ) {
+
+
+  async getNotifications(userID: string) {
+
     try {
-      const userDocRef = doc(db, "USERS", userID);
 
-      const newNotification = {
-        websiteName,
-        notificationType,
-        message: notification,
-        createdAt: new Date(),
-        read: false
-      };
+    }ctach
 
-      await updateDoc(userDocRef, {
-        notifications: [newNotification]
-      });
-
-    } catch (error) {
-      console.error("Error updating notification:", error);
-    }
   }
-
 
 
   async subscribe(user: string, plan: string, date: string): Promise<void> {
