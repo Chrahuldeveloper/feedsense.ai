@@ -486,7 +486,7 @@ export default class dbService {
 
           await updateDoc(userDocRef, { websites });
 
-          await sendNotification(
+          await this.sendNotification(
             userID,
             websiteName,
             "feedback",
