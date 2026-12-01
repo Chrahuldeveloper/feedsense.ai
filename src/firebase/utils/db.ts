@@ -455,6 +455,26 @@ export default class dbService {
   }
 
 
+
+
+async getNotification(userID: string) {
+  try {
+    const userDocRef = doc(db, "USERS", userID); 
+    const docSnap = await getDoc(userDocRef);
+
+    if (docSnap.exists()) {
+      const data = docSnap.data();
+      return data.notifications || [];
+    } else {
+      console.warn("No user document found!");
+      return [];
+    }
+  } catch (error) {
+    console.error("Error fetching notifications:", error);
+    return [];
+  }
+}
+
   async saveFeedback(
     userID: string,
     websiteName: string,
@@ -544,14 +564,6 @@ export default class dbService {
 
 
 
-
-  async getNotifications(userID: string) {
-
-    try {
-
-    }ctach
-
-  }
 
 
   async subscribe(user: string, plan: string, date: string): Promise<void> {
