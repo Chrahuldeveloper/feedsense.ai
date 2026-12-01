@@ -458,6 +458,13 @@ export default class dbService {
 
           await updateDoc(userDocRef, { websites });
 
+          sendNotification(
+            userID,
+            websiteName,
+            "feedback",
+            data.feedback
+          )
+
           console.log("Feedback saved successfully");
 
           const subscription = docSnap.data()?.subscription;
@@ -506,6 +513,35 @@ export default class dbService {
       console.error("Error saving feedback:", error);
     }
   }
+
+
+  async sendNotification(
+    userID: string,
+    websiteName: string,
+    notificationType: string,
+    notification: string
+  ) {
+    try {
+      const userDocRef = doc(db, "USERS", userID);
+
+      const newNotification = {
+        websiteName,
+        notificationType,
+        message: notification,
+        createdAt: new Date(),
+        read: false
+      };
+
+      await updateDoc(userDocRef, {
+        notifications: [newNotification]
+      });
+
+    } catch (error) {
+      console.error("Error updating notification:", error);
+    }
+  }
+
+
 
   async subscribe(user: string, plan: string, date: string): Promise<void> {
     try {

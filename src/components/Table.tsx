@@ -238,6 +238,16 @@ const Table = () => {
   const avgFeedback =
     sites > 0 ? (toNum(infodata.totalFeedback) / sites).toFixed(1) : "0";
 
+
+
+
+  useEffect(()=>{
+
+
+  },[])
+
+
+
   return (
     <>
       <Theme />
@@ -321,7 +331,6 @@ const Table = () => {
             </Link>
           </section>
 
-          {/* ---------- KPI strip ---------- */}
           <section className="fs-rise" style={{ animationDelay: "0.05s" }}>
             <Surface>
               <div className="grid grid-cols-2 divide-white/[0.07] lg:grid-cols-4 lg:divide-x [&>div:nth-child(n+3)]:border-t [&>div:nth-child(n+3)]:border-white/[0.07] lg:[&>div:nth-child(n+3)]:border-t-0 [&>div:nth-child(even)]:border-l [&>div:nth-child(even)]:border-white/[0.07] lg:[&>div:nth-child(even)]:border-l-0">
