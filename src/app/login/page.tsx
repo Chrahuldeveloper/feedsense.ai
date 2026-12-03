@@ -41,8 +41,7 @@ export default function LoginPage() {
         email: user.email || "",
         photoURL: user.photoURL || "",
         lastLogin: serverTimestamp(),
-      },
-      { merge: true }
+      }
     );
 
       const message = `Thank you for logging in ${user.displayName}! If you need any help navigating your account or have questions, we're just a message away.`;
