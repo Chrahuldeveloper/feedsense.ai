@@ -249,3 +249,6 @@ const TermsConditions: React.FC<Props> = ({ setistoggle }) => {
 };
 
 export default TermsConditions;
+
+
+

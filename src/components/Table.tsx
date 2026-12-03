@@ -402,6 +402,8 @@ const Table = () => {
   }, [loading, user]);
 
 
+  console.log(user?.uid)
+
   useEffect(() => {
     const fetchDetails = async () => {
       if (!user || loading) return;
@@ -493,7 +495,7 @@ const Table = () => {
     };
   }, [user, loading, db1]);
 
-
+console.log("data",infodata)
   return (
     <>
       <Theme />
