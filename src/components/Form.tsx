@@ -1,7 +1,7 @@
 "use client";
 import dbService from "@/firebase/utils/db";
 import { useParams } from "next/navigation";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   IoHappyOutline,
   IoSadOutline,
@@ -10,20 +10,10 @@ import {
   IoBulbOutline,
 } from "react-icons/io5";
 import { TbMoodSadDizzy } from "react-icons/tb";
-import FeedbackLoader from "../app/lottie-asserts/FeedbackLoader.json";
-import ErrorLoader from "../app/lottie-asserts/ErrorLoader.json";
 import { IoIosStarOutline, IoMdStar } from "react-icons/io";
 import { ToastContainer, toast } from "react-toastify";
 import { FiMail, FiCheck, FiArrowRight } from "react-icons/fi";
 import { HiOutlineSparkles } from "react-icons/hi2";
-
-import dynamic from "next/dynamic";
-
-const LottiePlayer = dynamic(
-  () => import("react-lottie-player"),
-  { ssr: false }
-);
-
 
 interface Feedback {
   emotion: string;
@@ -69,12 +59,302 @@ const Field = ({
 
 const ratingLabels = ["Poor", "Fair", "Good", "Very good", "Excellent"];
 
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const MIN_LOADER_MS = 1200;
+const SUCCESS_MS = 2800;
+
+/* ------------------------------------------------------------------ */
+/*  Animated overlays (pure SVG + CSS, no external assets)             */
+/* ------------------------------------------------------------------ */
+
+const loadingMessages = [
+  "Sending your feedback",
+  "Securing your response",
+  "Almost there",
+];
+
+const OrbitLoader = () => {
+  const [msg, setMsg] = useState(0);
+
+  useEffect(() => {
+    const t = setInterval(
+      () => setMsg((m) => (m + 1) % loadingMessages.length),
+      1100
+    );
+    return () => clearInterval(t);
+  }, []);
+
+  return (
+    <div className="flex flex-col items-center">
+      <div className="relative h-32 w-32">
+        {/* soft glow */}
+        <div className="fsf-glow absolute inset-3 rounded-full bg-indigo-500/30 blur-2xl" />
+
+        <svg viewBox="0 0 120 120" className="relative h-full w-full">
+          <defs>
+            <linearGradient id="fsf-grad-a" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#818cf8" />
+              <stop offset="100%" stopColor="#c084fc" />
+            </linearGradient>
+            <linearGradient id="fsf-grad-b" x1="1" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#38bdf8" />
+              <stop offset="100%" stopColor="#818cf8" />
+            </linearGradient>
+          </defs>
+
+          {/* outer dashed ring */}
+          <g className="fsf-spin-slow">
+            <circle
+              cx="60"
+              cy="60"
+              r="56"
+              fill="none"
+              stroke="rgba(255,255,255,0.12)"
+              strokeWidth="1"
+              strokeDasharray="2 7"
+              strokeLinecap="round"
+            />
+          </g>
+
+          {/* middle gradient arc */}
+          <g className="fsf-spin">
+            <circle
+              cx="60"
+              cy="60"
+              r="46"
+              fill="none"
+              stroke="url(#fsf-grad-a)"
+              strokeWidth="3.5"
+              strokeLinecap="round"
+              strokeDasharray="90 200"
+            />
+          </g>
+
+          {/* inner reverse arc */}
+          <g className="fsf-spin-rev">
+            <circle
+              cx="60"
+              cy="60"
+              r="36"
+              fill="none"
+              stroke="url(#fsf-grad-b)"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeDasharray="50 180"
+            />
+          </g>
+
+          {/* orbiting dots */}
+          <g className="fsf-spin" style={{ animationDuration: "2.4s" }}>
+            <circle cx="60" cy="4" r="3" fill="#a5b4fc" />
+          </g>
+          <g className="fsf-spin-rev" style={{ animationDuration: "3.2s" }}>
+            <circle cx="60" cy="24" r="2.2" fill="#7dd3fc" />
+          </g>
+          <g className="fsf-spin" style={{ animationDuration: "4.4s" }}>
+            <circle cx="60" cy="116" r="2.2" fill="#d8b4fe" />
+          </g>
+        </svg>
+
+        {/* core */}
+        <div className="absolute inset-0 grid place-items-center">
+          <div className="fsf-core grid h-12 w-12 place-items-center rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 text-white shadow-lg shadow-indigo-500/40">
+            <HiOutlineSparkles size={22} />
+          </div>
+        </div>
+      </div>
+
+      <p
+        key={msg}
+        className="fsf-msg mt-7 text-[15px] font-medium tracking-tight text-white"
+      >
+        {loadingMessages[msg]}
+        <span className="fsf-dots" />
+      </p>
+      <p className="mt-1.5 text-xs text-zinc-500">This only takes a moment</p>
+    </div>
+  );
+};
+
+const burstParticles = Array.from({ length: 16 }, (_, i) => ({
+  angle: (360 / 16) * i,
+  dist: 70 + (i % 3) * 16,
+  size: 5 + (i % 3) * 2,
+  color: ["#34d399", "#818cf8", "#fbbf24", "#38bdf8"][i % 4],
+  delay: (i % 4) * 30,
+}));
+
+const SuccessBurst = ({
+  message,
+  onClose,
+}: {
+  message: string;
+  onClose: () => void;
+}) => (
+  <div className="flex flex-col items-center">
+    <div className="relative h-32 w-32">
+      {/* ripples */}
+      <span className="fsf-ripple absolute inset-4 rounded-full border border-emerald-400/50" />
+      <span
+        className="fsf-ripple absolute inset-4 rounded-full border border-emerald-400/30"
+        style={{ animationDelay: "0.25s" }}
+      />
+
+      {/* glow */}
+      <div className="fsf-glow absolute inset-5 rounded-full bg-emerald-400/30 blur-2xl" />
+
+      {/* burst particles */}
+      <div className="absolute inset-0 grid place-items-center">
+        {burstParticles.map((p, i) => (
+          <span
+            key={i}
+            className="fsf-burst absolute rounded-full"
+            style={
+              {
+                width: p.size,
+                height: p.size,
+                background: p.color,
+                "--a": `${p.angle}deg`,
+                "--d": `-${p.dist}px`,
+                animationDelay: `${0.45 + p.delay / 1000}s`,
+              } as React.CSSProperties
+            }
+          />
+        ))}
+      </div>
+
+      <svg viewBox="0 0 120 120" className="relative h-full w-full">
+        <defs>
+          <linearGradient id="fsf-ok" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#6ee7b7" />
+            <stop offset="100%" stopColor="#10b981" />
+          </linearGradient>
+        </defs>
+        <circle
+          cx="60"
+          cy="60"
+          r="40"
+          className="fsf-fill-in"
+          fill="rgba(16,185,129,0.14)"
+        />
+        <circle
+          cx="60"
+          cy="60"
+          r="40"
+          fill="none"
+          stroke="url(#fsf-ok)"
+          strokeWidth="4"
+          strokeLinecap="round"
+          strokeDasharray="252"
+          strokeDashoffset="252"
+          className="fsf-draw-ring"
+          style={{ transformOrigin: "60px 60px", transform: "rotate(-90deg)" }}
+        />
+        <path
+          d="M42 61 L54 73 L79 47"
+          fill="none"
+          stroke="url(#fsf-ok)"
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeDasharray="60"
+          strokeDashoffset="60"
+          className="fsf-draw-check"
+        />
+      </svg>
+    </div>
+
+    <h3 className="fsf-rise mt-6 text-xl font-semibold tracking-tight text-white" style={{ animationDelay: "0.55s" }}>
+      {message}
+    </h3>
+    <p className="fsf-rise mt-1.5 text-sm text-zinc-400" style={{ animationDelay: "0.7s" }}>
+      Your response has been delivered.
+    </p>
+
+    <button
+      type="button"
+      onClick={onClose}
+      className="fsf-rise mt-6 rounded-full border border-white/10 bg-white/[0.04] px-5 py-2 text-[13px] font-medium text-zinc-300 transition hover:border-white/20 hover:bg-white/[0.08] hover:text-white"
+      style={{ animationDelay: "0.85s" }}
+    >
+      Done
+    </button>
+
+    <div className="mt-6 h-[3px] w-40 overflow-hidden rounded-full bg-white/10">
+      <div
+        className="fsf-timer h-full rounded-full bg-gradient-to-r from-emerald-400 to-indigo-400"
+        style={{ animationDuration: `${SUCCESS_MS}ms` }}
+      />
+    </div>
+  </div>
+);
+
+const ErrorState = ({ onRetry }: { onRetry: () => void }) => (
+  <div className="flex flex-col items-center text-center">
+    <div className="fsf-shake relative h-28 w-28">
+      <span className="fsf-ripple absolute inset-3 rounded-full border border-rose-400/40" />
+      <div className="fsf-glow absolute inset-4 rounded-full bg-rose-500/25 blur-2xl" />
+      <svg viewBox="0 0 120 120" className="relative h-full w-full">
+        <circle cx="60" cy="60" r="40" fill="rgba(244,63,94,0.12)" className="fsf-fill-in" />
+        <circle
+          cx="60"
+          cy="60"
+          r="40"
+          fill="none"
+          stroke="#fb7185"
+          strokeWidth="4"
+          strokeLinecap="round"
+          strokeDasharray="252"
+          strokeDashoffset="252"
+          className="fsf-draw-ring"
+          style={{ transformOrigin: "60px 60px", transform: "rotate(-90deg)" }}
+        />
+        <path
+          d="M46 46 L74 74"
+          stroke="#fb7185"
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeDasharray="40"
+          strokeDashoffset="40"
+          className="fsf-draw-check"
+        />
+        <path
+          d="M74 46 L46 74"
+          stroke="#fb7185"
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeDasharray="40"
+          strokeDashoffset="40"
+          className="fsf-draw-check"
+          style={{ animationDelay: "0.95s" }}
+        />
+      </svg>
+    </div>
+    <p className="fsf-rise mt-5 text-base font-semibold text-white" style={{ animationDelay: "0.6s" }}>
+      Website Stopped Collecting Feedbacks
+    </p>
+    <button
+      type="button"
+      onClick={onRetry}
+      className="fsf-rise mt-5 rounded-full border border-white/10 bg-white/[0.04] px-5 py-2 text-[13px] font-medium text-zinc-300 transition hover:border-white/20 hover:bg-white/[0.08] hover:text-white"
+      style={{ animationDelay: "0.8s" }}
+    >
+      Try again
+    </button>
+  </div>
+);
+
+/* ------------------------------------------------------------------ */
+/*  Form                                                               */
+/* ------------------------------------------------------------------ */
+
 const Form = () => {
   const { userID, websiteID } = useParams();
   const [selectedEmotion, setSelectedEmotion] = useState<number | null>(null);
   const [selectedRating, setSelectedRating] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, seterror] = useState<boolean>(false);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Feedback>({
     emotion: "",
     feedback: "",
@@ -143,8 +423,15 @@ const Form = () => {
     desc: "",
   });
 
+  // auto-dismiss success overlay
+  useEffect(() => {
+    if (!successMsg) return;
+    const t = setTimeout(() => setSuccessMsg(null), SUCCESS_MS);
+    return () => clearTimeout(t);
+  }, [successMsg]);
+
   const saveFeedBack = async () => {
-    setLoading(true);
+    const started = Date.now();
     try {
       const isSubscribed = await db.checkifSubscribed(
         userID.toString(),
@@ -164,19 +451,19 @@ const Form = () => {
         setFeedback({ emotion: "", feedback: "", Rating: 0 });
         setSelectedEmotion(null);
         setSelectedRating(0);
-        toast.success("Thank you for your feedback!");
+        await wait(Math.max(0, MIN_LOADER_MS - (Date.now() - started)));
+        setSuccessMsg("Thank you for your feedback!");
       } else {
         toast("The website is Not subscribed to Feedsenseai.");
       }
     } catch (error) {
       console.log(error);
       seterror(true);
-    } finally {
-      setLoading(false);
     }
   };
 
   const saveBug = async () => {
+    const started = Date.now();
     try {
       const isSubscribed = await db.checkifSubscribed(
         userID.toString(),
@@ -190,7 +477,8 @@ const Form = () => {
           email: "",
           priority: "",
         });
-        toast.success("Bug report submitted. Thank you!");
+        await wait(Math.max(0, MIN_LOADER_MS - (Date.now() - started)));
+        setSuccessMsg("Bug report submitted!");
       } else {
         toast("The website is Not subscribed to Feedsenseai.");
       }
@@ -200,6 +488,7 @@ const Form = () => {
   };
 
   const saveFeature = async () => {
+    const started = Date.now();
     try {
       const isSubscribed = await db.checkifSubscribed(
         userID.toString(),
@@ -214,7 +503,8 @@ const Form = () => {
           email: "",
           priority: "",
         });
-        toast.success("Feature request submitted. Thank you!");
+        await wait(Math.max(0, MIN_LOADER_MS - (Date.now() - started)));
+        setSuccessMsg("Feature request submitted!");
       } else {
         toast("The website is Not subscribed to Feedsenseai.");
       }
@@ -224,20 +514,20 @@ const Form = () => {
   };
 
   const saveSectionData = async () => {
+    if (loading) return;
+    setLoading(true);
     try {
       if (selectedSection === "General Feedback") {
         await saveFeedBack();
       } else if (selectedSection === "Bug Report") {
-        setLoading(true);
         await saveBug();
-        setLoading(false);
       } else {
-        setLoading(true);
         await saveFeature();
-        setLoading(false);
       }
     } catch (error) {
       console.log(error);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -336,14 +626,80 @@ const Form = () => {
 
   const activeRating = hoveredRating ?? selectedRating;
 
+  // which overlay (if any) is visible
+  const overlay: "error" | "loading" | "success" | null = error
+    ? "error"
+    : loading
+    ? "loading"
+    : successMsg
+    ? "success"
+    : null;
+
   return (
     <div className="fsf-root relative min-h-screen w-full bg-[#09090b] text-zinc-200 antialiased">
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
         .fsf-root { font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; }
+
         @keyframes fsf-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
         .fsf-card { animation: fsf-in .5s cubic-bezier(.2,.7,.2,1) both; }
-        @media (prefers-reduced-motion: reduce) { .fsf-card { animation: none; } }
+
+        /* overlay */
+        @keyframes fsf-fade { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes fsf-panel { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
+        .fsf-overlay { animation: fsf-fade .3s ease both; }
+        .fsf-panel { animation: fsf-panel .45s cubic-bezier(.2,.8,.2,1) both; }
+
+        /* loader */
+        @keyframes fsf-spin { to { transform: rotate(360deg); } }
+        .fsf-spin { transform-origin: 60px 60px; animation: fsf-spin 1.6s linear infinite; }
+        .fsf-spin-rev { transform-origin: 60px 60px; animation: fsf-spin 2.2s linear infinite reverse; }
+        .fsf-spin-slow { transform-origin: 60px 60px; animation: fsf-spin 14s linear infinite; }
+
+        @keyframes fsf-core { 0%,100% { transform: scale(.92); } 50% { transform: scale(1.08); } }
+        .fsf-core { animation: fsf-core 1.6s ease-in-out infinite; }
+
+        @keyframes fsf-glow { 0%,100% { opacity: .55; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.1); } }
+        .fsf-glow { animation: fsf-glow 2.2s ease-in-out infinite; }
+
+        @keyframes fsf-msg { from { opacity: 0; transform: translateY(6px); filter: blur(3px); } to { opacity: 1; transform: none; filter: blur(0); } }
+        .fsf-msg { animation: fsf-msg .4s ease both; }
+
+        @keyframes fsf-dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75%,100% { content: '...'; } }
+        .fsf-dots::after { content: ''; animation: fsf-dots 1.2s steps(1) infinite; display: inline-block; width: 1em; text-align: left; }
+
+        /* success / error */
+        @keyframes fsf-draw { to { stroke-dashoffset: 0; } }
+        .fsf-draw-ring { animation: fsf-draw .7s cubic-bezier(.65,0,.35,1) .1s forwards; }
+        .fsf-draw-check { animation: fsf-draw .45s cubic-bezier(.65,0,.35,1) .65s forwards; }
+
+        @keyframes fsf-fill { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: scale(1); } }
+        .fsf-fill-in { transform-origin: 60px 60px; animation: fsf-fill .5s ease .5s both; }
+
+        @keyframes fsf-ripple { 0% { transform: scale(.7); opacity: .8; } 100% { transform: scale(1.9); opacity: 0; } }
+        .fsf-ripple { animation: fsf-ripple 1.6s ease-out .55s infinite; opacity: 0; }
+
+        @keyframes fsf-burst {
+          0%   { transform: rotate(var(--a)) translateY(0) scale(0); opacity: 0; }
+          15%  { opacity: 1; transform: rotate(var(--a)) translateY(calc(var(--d) * .3)) scale(1.2); }
+          100% { transform: rotate(var(--a)) translateY(var(--d)) scale(0); opacity: 0; }
+        }
+        .fsf-burst { animation: fsf-burst .9s cubic-bezier(.2,.8,.3,1) both; opacity: 0; }
+
+        @keyframes fsf-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+        .fsf-rise { animation: fsf-rise .5s cubic-bezier(.2,.8,.2,1) both; }
+
+        @keyframes fsf-timer { from { width: 100%; } to { width: 0%; } }
+        .fsf-timer { animation-name: fsf-timer; animation-timing-function: linear; animation-fill-mode: forwards; }
+
+        @keyframes fsf-shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+        .fsf-shake { animation: fsf-shake .5s ease .9s both; }
+
+        @media (prefers-reduced-motion: reduce) {
+          .fsf-card, .fsf-overlay, .fsf-panel, .fsf-spin, .fsf-spin-rev, .fsf-spin-slow,
+          .fsf-core, .fsf-glow, .fsf-ripple, .fsf-burst, .fsf-shake, .fsf-rise, .fsf-msg { animation: none !important; opacity: 1; }
+          .fsf-draw-ring, .fsf-draw-check { animation-duration: .01s !important; }
+        }
       `}</style>
 
       <div
@@ -351,31 +707,23 @@ const Form = () => {
         className="pointer-events-none absolute inset-x-0 top-0 h-[26rem] bg-[radial-gradient(60%_100%_at_50%_0%,rgba(129,140,248,0.09),transparent)]"
       />
 
-      {error && (
-        <div className="fixed inset-0 z-50 flex h-full items-center justify-center bg-[#09090b]/85 backdrop-blur-md">
-          <div className="-mt-10 mx-auto flex max-w-xs flex-col items-center space-y-3 text-center">
-            <LottiePlayer
-              loop
-              animationData={ErrorLoader}
-              play
-              className="w-36 lg:w-52"
-            />
-            <p className="text-sm text-white">
-              Website Stopped Collecting Feedbacks
-            </p>
-          </div>
-        </div>
-      )}
-
-      {loading && (
-        <div className="fixed inset-0 z-50 flex h-full items-center justify-center bg-[#09090b]/85 backdrop-blur-md">
-          <div className="-mt-10 mx-auto max-w-xs">
-            <LottiePlayer
-              loop
-              animationData={FeedbackLoader}
-              play
-              className="w-36 lg:w-52"
-            />
+      {overlay && (
+        <div
+          className="fsf-overlay fixed inset-0 z-50 flex h-full items-center justify-center bg-[#09090b]/85 px-6 backdrop-blur-md"
+          role="status"
+          aria-live="polite"
+        >
+          <div key={overlay} className="fsf-panel -mt-6 mx-auto max-w-xs">
+            {overlay === "loading" && <OrbitLoader />}
+            {overlay === "success" && (
+              <SuccessBurst
+                message={successMsg ?? ""}
+                onClose={() => setSuccessMsg(null)}
+              />
+            )}
+            {overlay === "error" && (
+              <ErrorState onRetry={() => seterror(false)} />
+            )}
           </div>
         </div>
       )}
@@ -559,9 +907,3 @@ const Form = () => {
 };
 
 export default Form;
-
-
-
-
-
-
