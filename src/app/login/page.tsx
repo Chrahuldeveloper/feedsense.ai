@@ -8,7 +8,6 @@ import Cookies from "js-cookie";
 import SendEmail from "../../emailJs/Email";
 import Loader from "../../components/Loader";
 import Image from "next/image";
-import dynamic from "next/dynamic";
 import { HiOutlineSparkles } from "react-icons/hi2";
 import { FiLock, FiCheckCircle } from "react-icons/fi";
 import { LuBrain } from "react-icons/lu";
@@ -16,9 +15,6 @@ import { LuBrain } from "react-icons/lu";
 type ErrorMessage = string;
 
 export default function LoginPage() {
-  const LottiePlayer = dynamic(() => import("react-lottie-player"), {
-    ssr: false,
-  });
   const navigate = useRouter();
   const provider = new GoogleAuthProvider();
 
@@ -36,7 +32,6 @@ export default function LoginPage() {
         provider
       );
       const user = userCredential.user;
-      console.log(user);
       const message = `Thank you for logging in ${user.displayName}! If you need any help navigating your account or have questions, we're just a message away.`;
       Email.sendLoginEmail(
         user.email!.toString(),

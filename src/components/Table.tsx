@@ -102,39 +102,6 @@ const toDate = (value: unknown): Date | null => {
   return null;
 };
 
-const normalizeNotifications = (raw: unknown): AppNotification[] => {
-  const list: unknown[] = Array.isArray(raw)
-    ? raw
-    : raw &&
-        typeof raw === "object" &&
-        Array.isArray((raw as { notifications?: unknown }).notifications)
-      ? (raw as { notifications: unknown[] }).notifications
-      : raw && typeof raw === "object"
-        ? [raw]
-        : [];
-
-  return list
-    .filter(
-      (item): item is Record<string, unknown> =>
-        !!item && typeof item === "object"
-    )
-    .map((item) => {
-      const createdAt = toDate(item.createdAt);
-      const websiteName = String(item.websiteName ?? "");
-      const notificationType = String(item.notificationType ?? "");
-      const message = String(item.message ?? "");
-
-      return {
-        key: `${createdAt?.getTime() ?? 0}-${websiteName}-${message}`,
-        websiteName,
-        notificationType,
-        message,
-        createdAt,
-        read: item.read === true,
-      };
-    })
-    .filter((n) => n.message.length > 0);
-};
 
 const timeLabel = (date: Date | null) => {
   if (!date) return "Just now";
@@ -220,9 +187,8 @@ const NotificationCard = ({
     <div
       role="status"
       aria-live="polite"
-      className={`pointer-events-auto relative overflow-hidden rounded-2xl border border-white/10 bg-[#111113]/95 shadow-2xl shadow-black/50 backdrop-blur-xl ${
-        leaving ? "fs-notif-out" : "fs-notif-in"
-      }`}
+      className={`pointer-events-auto relative overflow-hidden rounded-2xl border border-white/10 bg-[#111113]/95 shadow-2xl shadow-black/50 backdrop-blur-xl ${leaving ? "fs-notif-out" : "fs-notif-in"
+        }`}
     >
       <div className="flex items-start gap-3 p-4">
         <span
@@ -465,22 +431,27 @@ const Table = () => {
 
     const fetchNotification = async () => {
       try {
-        const raw = await db1.getNotification(user.uid);
+        const item = await db1.getNotification(user.uid);
 
-        if (cancelled) return;
+        if (cancelled || !item || item.read === true) return;
 
-        const fresh = normalizeNotifications(raw)
-          .filter((n) => !n.read && !shownKeys.current.has(n.key))
-          .sort(
-            (a, b) =>
-              (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0)
-          )
-          .slice(0, 3);
+        const createdAt = toDate(item.createdAt);
+        const websiteName = String(item.websiteName ?? "");
+        const message = String(item.message ?? "");
 
-        if (fresh.length === 0) return;
+        const notification: AppNotification = {
+          key: `${createdAt?.getTime() ?? 0}-${websiteName}-${message}`,
+          websiteName,
+          notificationType: String(item.notificationType ?? ""),
+          message,
+          createdAt,
+          read: false,
+        };
 
-        fresh.forEach((n) => shownKeys.current.add(n.key));
-        setAlerts((current) => [...fresh, ...current].slice(0, 3));
+        if (!message || shownKeys.current.has(notification.key)) return;
+
+        shownKeys.current.add(notification.key);
+        setAlerts((current) => [notification, ...current].slice(0, 3));
       } catch (error) {
         console.log(error);
       }
@@ -495,7 +466,7 @@ const Table = () => {
     };
   }, [user, loading, db1]);
 
-console.log("data",infodata)
+
   return (
     <>
       <Theme />
