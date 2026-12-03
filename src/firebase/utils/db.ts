@@ -454,24 +454,52 @@ export default class dbService {
     }
   }
 
+  async deleteNotification(
+    userID: string, index: number) {
+    try {
+      const userDocRef = doc(db, "USERS", userID);
+      const docSnap = await getDoc(userDocRef);
 
-async getNotification(userID: string) {
-  try {
-    const userDocRef = doc(db, "USERS", userID); 
-    const docSnap = await getDoc(userDocRef);
+      if (docSnap.exists()) {
+        const notifications = docSnap.data().data.notifications || [];
+        const updatedNotifications = notifications.filter((_: any, i: number) => i !== index);
 
-    if (docSnap.exists()) {
-      const data = docSnap.data();
-      return data.notifications || [];
-    } else {
-      console.warn("No user document found!");
+        await updateDoc(userDocRef, {
+          "data.notifications": updatedNotifications
+        });
+
+        return updatedNotifications;
+
+      } else {
+        console.warn("No user document found!");
+        return [];
+      }
+
+    } catch (error) {
+      console.log(error)
+    }
+
+  }
+
+
+
+  async getNotification(userID: string) {
+    try {
+      const userDocRef = doc(db, "USERS", userID);
+      const docSnap = await getDoc(userDocRef);
+
+      if (docSnap.exists()) {
+        const data = docSnap.data();
+        return data.notifications || [];
+      } else {
+        console.warn("No user document found!");
+        return [];
+      }
+    } catch (error) {
+      console.error("Error fetching notifications:", error);
       return [];
     }
-  } catch (error) {
-    console.error("Error fetching notifications:", error);
-    return [];
   }
-}
 
   async saveFeedback(
     userID: string,
