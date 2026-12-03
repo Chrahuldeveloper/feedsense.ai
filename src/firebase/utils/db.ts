@@ -360,61 +360,82 @@ export default class dbService {
     }
   }
 
-async fetchDashboardDetails(user: string): Promise<{
-  totalWebsites: number;
-  totalFeedback: number;
-  totalTasksFinished: number;
-  totalIncompleteTasks: number;
-} | null> {
-  try {
-    const userDocRef = doc(db, "USERS", user);
-    const docSnap = await getDoc(userDocRef);
 
-    if (!docSnap.exists()) {
-      console.error("User does not exist:", user);
+  async addCompleteTask(userID: string) {
+    try {
+      const userDocRef = doc(db, "USERS", userID);
+      const docSnap = await getDoc(userDocRef);
+      if (docSnap.exists()) {
+        let TasksFinished = docSnap.data()?.totalTasksFinished || 0;
+        TasksFinished += 1
+        await updateDoc(userDocRef, {
+          totalTasksFinished: TasksFinished
+        });
+      } else {
+        console.error("User does not exist");
+        return [];
+      }
+
+    } catch (error) {
+      console.log(error)
+    }
+  }
+
+  async fetchDashboardDetails(user: string): Promise<{
+    totalWebsites: number;
+    totalFeedback: number;
+    totalTasksFinished: number;
+    totalIncompleteTasks: number;
+  } | null> {
+    try {
+      const userDocRef = doc(db, "USERS", user);
+      const docSnap = await getDoc(userDocRef);
+
+      if (!docSnap.exists()) {
+        console.error("User does not exist:", user);
+        return null;
+      }
+
+      const userData = docSnap.data();
+
+      console.log("Firestore User Data:", userData);
+
+      const websites = Array.isArray(userData.websites)
+        ? userData.websites
+        : [];
+
+      const totalWebsites = websites.length;
+
+      const totalFeedback = websites.reduce(
+        (total: number, site: any) =>
+          total + (Array.isArray(site.feedback) ? site.feedback.length : 0),
+        0
+      );
+
+      const totalTasksFinished = Number(userData.totalTasksFinished) || 0;
+
+      const totalIncompleteTasks = websites.reduce(
+        (total: number, website: any) =>
+          total + (Array.isArray(website.bugs) ? website.bugs.length : 0),
+        0
+      );
+
+      const dashboardDetails = {
+        totalWebsites,
+        totalFeedback,
+        totalTasksFinished,
+        totalIncompleteTasks,
+      };
+
+      console.log("Dashboard Details:", dashboardDetails);
+
+      return dashboardDetails;
+
+    } catch (error) {
+      console.error("Error fetching dashboard details:", error);
       return null;
     }
-
-    const userData = docSnap.data();
-
-    console.log("Firestore User Data:", userData);
-
-    const websites = Array.isArray(userData.websites)
-      ? userData.websites
-      : [];
-
-    const totalWebsites = websites.length;
-
-    const totalFeedback = websites.reduce(
-      (total: number, site: any) =>
-        total + (Array.isArray(site.feedback) ? site.feedback.length : 0),
-      0
-    );
-
-    const totalTasksFinished = Number(userData.totalTasksFinished) || 0;
-
-    const totalIncompleteTasks = websites.reduce(
-      (total: number, website: any) =>
-        total + (Array.isArray(website.bugs) ? website.bugs.length : 0),
-      0
-    );
-
-    const dashboardDetails = {
-      totalWebsites,
-      totalFeedback,
-      totalTasksFinished,
-      totalIncompleteTasks,
-    };
-
-    console.log("Dashboard Details:", dashboardDetails);
-
-    return dashboardDetails;
-
-  } catch (error) {
-    console.error("Error fetching dashboard details:", error);
-    return null;
   }
-}
   async fetchFeedbacks(user: string) {
     try {
       const userDocRef = doc(db, "USERS", user);

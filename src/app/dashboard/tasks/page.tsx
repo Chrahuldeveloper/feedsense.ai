@@ -725,7 +725,6 @@ const Page = () => {
                             </tr>
                           ))}
 
-                        {/* bugs */}
                         {tab === "bugs" &&
                           bugsdata?.slice(start, end).map((i, id) => (
                             <tr
@@ -745,6 +744,8 @@ const Page = () => {
                                 <button
                                   onClick={() => {
                                     bugDelete(i.tittle);
+                                    db.addCompleteTask(user?.uid.toString()!)
+
                                   }}
                                   className="rounded-lg border border-rose-400/30 bg-rose-500/10 px-4 py-2 text-xs font-semibold text-rose-300 transition hover:bg-rose-500 hover:text-white"
                                 >
