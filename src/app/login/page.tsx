@@ -1,7 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { auth } from "../../firebase/Firebase";
+import { auth, db } from "../../firebase/Firebase";
 import { signInWithPopup } from "firebase/auth";
 import { GoogleAuthProvider, UserCredential } from "firebase/auth";
 import Cookies from "js-cookie";
@@ -11,6 +11,7 @@ import Image from "next/image";
 import { HiOutlineSparkles } from "react-icons/hi2";
 import { FiLock, FiCheckCircle } from "react-icons/fi";
 import { LuBrain } from "react-icons/lu";
+import { doc, serverTimestamp, setDoc } from "firebase/firestore";
 
 type ErrorMessage = string;
 
@@ -32,6 +33,18 @@ export default function LoginPage() {
         provider
       );
       const user = userCredential.user;
+      await setDoc(
+      doc(db, "users", user.uid),
+      {
+        uid: user.uid,
+        name: user.displayName || "",
+        email: user.email || "",
+        photoURL: user.photoURL || "",
+        lastLogin: serverTimestamp(),
+      },
+      { merge: true }
+    );
+
       const message = `Thank you for logging in ${user.displayName}! If you need any help navigating your account or have questions, we're just a message away.`;
       Email.sendLoginEmail(
         user.email!.toString(),
