@@ -731,7 +731,7 @@ export default class dbService {
 
           const sentences: string[] = [];
           for (const feedback of feedbacks) {
-            sentences.push(feedback);
+            sentences.push(feedback.feedback);
           }
 
           if (sentences.length === 0) {
