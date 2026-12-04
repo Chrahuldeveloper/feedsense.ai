@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
       embeddings.push(Array.from(output.data as Float32Array));
     }
 
-    const clusterCount = Math.min(10, validSentences.length);
+    const clusterCount = Math.min(3, validSentences.length);
 
     const result = kmeans(embeddings, clusterCount, {
       initialization: "kmeans++",
