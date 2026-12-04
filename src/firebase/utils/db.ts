@@ -520,7 +520,7 @@ export default class dbService {
 
       if (docSnap.exists()) {
         const data = docSnap.data();
-        return data.notifications || [];
+        return data.notifications[0];
       } else {
         console.warn("No user document found!");
         return [];
@@ -705,4 +705,78 @@ export default class dbService {
       return false;
     }
   }
+
+
+
+  async feedbackClustering(userId: string) {
+    try {
+      const userDocRef = doc(db, "USERS", userId);
+
+      const docSnap = await getDoc(userDocRef);
+
+      if (docSnap.exists()) {
+        const websites = docSnap.data().websites || [];
+
+        if (websites.length === 0) {
+          return;
+        }
+
+        const updatedWebsites = [];
+
+        for (const website of websites) {
+
+          const feedbacks = website.feedback || [];
+
+          const sentences: string[] = [];
+          for (const feedback of feedbacks) {
+            sentences.push(feedback);
+          }
+
+          if (sentences.length === 0) {
+            updatedWebsites.push(website);
+            continue;
+          }
+
+          const response = await fetch("/api/cluster", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ sentences }),
+          });
+
+          if (!response.ok) {
+            throw new Error(`API failed with status ${response.status}`);
+          }
+
+          const data = await response.json();
+
+          updatedWebsites.push({
+            ...website,
+            aiinsights: data.clusters,
+          });
+        }
+
+        await updateDoc(userDocRef, {
+          websites: updatedWebsites,
+        });
+
+        return updatedWebsites;
+
+      } else {
+        console.log("User does not exist");
+        return false;
+      }
+
+    } catch (error) {
+      console.log(error);
+    }
+  }
+
+
+
+
 }
+
+
+

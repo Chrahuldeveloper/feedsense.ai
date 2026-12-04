@@ -14,6 +14,7 @@ const nextConfig = {
   },
   experimental: {
     missingSuspenseWithCSRBailout: false,
+    serverComponentsExternalPackages: ['@xenova/transformers'],
   },
 };
 

@@ -66,8 +66,6 @@ interface Bug {
 
 type Feature = Bug;
 
-/* ---------- UI-only helpers ---------- */
-
 const Theme = () => (
   <style>{`
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
@@ -246,7 +244,6 @@ const Page = () => {
     { l: "Sad", v: SadCount, bar: "from-rose-400 to-rose-500", dot: "bg-rose-400" },
   ];
 
-  /* ---------- table state (UI only) ---------- */
   type Tab = "insights" | "feedback" | "bugs" | "features";
   const [tab, setTab] = useState<Tab>("insights");
   const [pageNo, setPageNo] = useState(0);
@@ -297,8 +294,8 @@ const Page = () => {
   const priorityCell = (i: Bug) => (
     <span
       className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset ${priorityTone(
- i.priority
- )}`}
+        i.priority
+      )}`}
     >
       <FiAlertTriangle size={12} />
       {i.priority.replace(" Priority", "") || "Medium"}
@@ -328,12 +325,10 @@ const Page = () => {
         <SideBar page="Your websites" />
 
         <div className="relative min-w-0 flex-1 md:ml-64">
-          {/* ambient background */}
           <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden md:left-64">
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[26rem] bg-[radial-gradient(60%_100%_at_50%_0%,rgba(129,140,248,0.09),transparent)]" />
-      </div>
+            <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[26rem] bg-[radial-gradient(60%_100%_at_50%_0%,rgba(129,140,248,0.09),transparent)]" />
+          </div>
 
-          {/* top bar */}
           <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-[#09090b]/70 backdrop-blur-xl">
             <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-10">
               <div className="flex items-center gap-2.5 md:hidden">
@@ -368,8 +363,8 @@ const Page = () => {
             </div>
           </header>
 
-          <main className="relative z-10 mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
-            {/* hero */}
+          {/* FIX 1: w-full + min-w-0 so the content column can shrink and the table scrolls inside its own box */}
+          <main className="relative z-10 mx-auto w-full min-w-0 max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
             <section className="fst-rise">
               <Link
                 href="/dashboard"
@@ -403,11 +398,10 @@ const Page = () => {
               </div>
             </section>
 
-            {/* sentiment overview */}
             <section className="fst-rise grid gap-5 lg:grid-cols-5" style={{ animationDelay: "0.08s" }}>
               <div className="rounded-3xl p-px lg:col-span-2 bg-white/10">
                 <div className="relative h-full overflow-hidden rounded-[23px] bg-[#111113] p-6 sm:p-8">
-                  
+
                   <h2 className="relative text-lg font-bold text-white">
                     Sentiment overview
                   </h2>
@@ -434,7 +428,6 @@ const Page = () => {
               </div>
 
               <div className="grid gap-5 sm:grid-cols-2 lg:col-span-3">
-                {/* sentiment bars */}
                 <div className="rounded-3xl border border-white/[0.08] p-6 sm:col-span-2 sm:p-8 bg-white/[0.03]">
                   <div className="space-y-5">
                     {sentiments.map((s) => (
@@ -481,11 +474,10 @@ const Page = () => {
               </div>
             </section>
 
-            {/* ---------- one proper data table ---------- */}
-            <section className="fst-rise" style={{ animationDelay: "0.14s" }}>
-              <div className="rounded-3xl p-px bg-white/10">
-                <div className="overflow-hidden rounded-[23px] bg-[#111113]">
-                  {/* toolbar */}
+            {/* FIX 1 (cont.): min-w-0 on every wrapper around the table */}
+            <section className="fst-rise min-w-0" style={{ animationDelay: "0.14s" }}>
+              <div className="min-w-0 rounded-3xl p-px bg-white/10">
+                <div className="min-w-0 overflow-hidden rounded-[23px] bg-[#111113]">
                   <div className="flex flex-col gap-4 border-b border-white/[0.07] p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
                     <div
                       role="tablist"
@@ -503,19 +495,19 @@ const Page = () => {
                               setPageNo(0);
                             }}
                             className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
- active
- ? " text-white ring-1 ring-inset ring-indigo-400/40 bg-indigo-400/20"
- : "text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-200"
- }`}
+                              active
+                                ? " text-white ring-1 ring-inset ring-indigo-400/40 bg-indigo-400/20"
+                                : "text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-200"
+                            }`}
                           >
                             {x.i}
                             {x.l}
                             <span
                               className={`rounded-full px-2 py-0.5 text-[11px] tabular-nums ${
- active
- ? "bg-white/15 text-white"
- : "bg-white/[0.07] text-zinc-400"
- }`}
+                                active
+                                  ? "bg-white/15 text-white"
+                                  : "bg-white/[0.07] text-zinc-400"
+                              }`}
                             >
                               {counts[x.k]}
                             </span>
@@ -545,8 +537,8 @@ const Page = () => {
                     </Link>
                   )}
 
-                  {/* table */}
-                  <div className="max-h-[36rem] overflow-auto [scrollbar-color:#27272a_transparent] [scrollbar-width:thin]">
+                  {/* FIX 2: explicit x/y scrolling, touch scrolling, and contained overscroll */}
+                  <div className="max-h-[28rem] w-full overflow-x-auto overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] [scrollbar-color:#27272a_transparent] [scrollbar-width:thin]">
                     <table className="w-full min-w-[780px] border-collapse text-sm">
                       <thead className="sticky top-0 z-10 bg-[#141416]/95 backdrop-blur">
                         {tab === "insights" && (
@@ -597,7 +589,6 @@ const Page = () => {
                           </tr>
                         )}
 
-                        {/* AI insights */}
                         {tab === "insights" &&
                           insightRows.slice(start, end).map(({ fb, idx }, n) => (
                             <tr
@@ -614,8 +605,8 @@ const Page = () => {
                                   </span>
                                   <p
                                     className={`line-clamp-3 leading-6 text-zinc-200 ${
- getPlan === "Basic" ? "select-none blur-sm" : ""
- }`}
+                                      getPlan === "Basic" ? "select-none blur-sm" : ""
+                                    }`}
                                   >
                                     {fb.parsedFeedback!.response.replace(/"/g, "")}
                                   </p>
@@ -628,8 +619,8 @@ const Page = () => {
                                 {fb.emotion ? (
                                   <span
                                     className={`inline-block rounded-full px-3 py-1 text-xs font-semibold capitalize ring-1 ring-inset ${emotionTone(
- fb.emotion
- )}`}
+                                      fb.emotion
+                                    )}`}
                                   >
                                     {fb.emotion}
                                   </span>
@@ -642,8 +633,8 @@ const Page = () => {
                                   <RxCross2
                                     size={34}
                                     className={`cursor-pointer rounded-lg border border-white/10 p-2 text-rose-400 transition hover:border-rose-400/40 hover:bg-rose-500/15 ${
- getPlan === "Basic" ? "cursor-not-allowed opacity-50" : ""
- }`}
+                                      getPlan === "Basic" ? "cursor-not-allowed opacity-50" : ""
+                                    }`}
                                     onClick={() => {
                                       if (getPlan !== "Basic") {
                                         setFeedbackData((prev) =>
@@ -655,8 +646,8 @@ const Page = () => {
                                   <FiCheck
                                     size={34}
                                     className={`cursor-pointer rounded-lg border border-white/10 p-2 text-emerald-400 transition hover:border-emerald-400/40 hover:bg-emerald-500/15 ${
- getPlan === "Basic" ? "cursor-not-allowed opacity-50" : ""
- }`}
+                                      getPlan === "Basic" ? "cursor-not-allowed opacity-50" : ""
+                                    }`}
                                     onClick={async () => {
                                       if (getPlan === "Basic") return;
                                       try {
@@ -685,7 +676,6 @@ const Page = () => {
                             </tr>
                           ))}
 
-                        {/* user feedback */}
                         {tab === "feedback" &&
                           feedbackData.slice(start, end).map((fb, n) => (
                             <tr
@@ -699,8 +689,8 @@ const Page = () => {
                                 {fb.emotion ? (
                                   <span
                                     className={`inline-block rounded-full px-3 py-1 text-xs font-semibold capitalize ring-1 ring-inset ${emotionTone(
- fb.emotion
- )}`}
+                                      fb.emotion
+                                    )}`}
                                   >
                                     {fb.emotion}
                                   </span>
@@ -744,8 +734,7 @@ const Page = () => {
                                 <button
                                   onClick={() => {
                                     bugDelete(i.tittle);
-                                    db.addCompleteTask(user?.uid.toString()!)
-
+                                    db.addCompleteTask(user?.uid.toString()!);
                                   }}
                                   className="rounded-lg border border-rose-400/30 bg-rose-500/10 px-4 py-2 text-xs font-semibold text-rose-300 transition hover:bg-rose-500 hover:text-white"
                                 >
@@ -755,7 +744,6 @@ const Page = () => {
                             </tr>
                           ))}
 
-                        {/* feature requests */}
                         {tab === "features" &&
                           featuredata?.slice(start, end).map((i, id) => (
                             <tr
@@ -787,7 +775,6 @@ const Page = () => {
                     </table>
                   </div>
 
-                  {/* footer / pagination */}
                   <div className="flex items-center justify-between gap-4 border-t border-white/[0.07] bg-white/[0.015] px-5 py-3.5 text-xs text-zinc-500">
                     <span className="tabular-nums">
                       {totalRows === 0

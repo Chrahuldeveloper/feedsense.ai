@@ -368,7 +368,21 @@ const Table = () => {
   }, [loading, user]);
 
 
-  console.log(user?.uid)
+  useEffect(() => {
+    const generateInsignts = async () => {
+
+      try {
+        await db1.feedbackClustering(user?.uid!)
+        console.log("generated")
+      } catch (error) {
+        console.log(error)
+      }
+
+    }
+
+    generateInsignts()
+  }, [])
+
 
   useEffect(() => {
     const fetchDetails = async () => {
@@ -673,3 +687,4 @@ const Table = () => {
 };
 
 export default Table;
+

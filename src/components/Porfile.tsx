@@ -158,7 +158,6 @@ export default function Profile() {
     provider?: string;
   }>({});
 
-  /* load profile + plan */
   useEffect(() => {
     const load = async () => {
       if (loading || !user) return;
@@ -189,7 +188,6 @@ export default function Profile() {
     load();
   }, [loading, user]);
 
-  /* activity stats */
   useEffect(() => {
     const loadStats = async () => {
       if (loading || !user) return;
@@ -296,7 +294,6 @@ export default function Profile() {
 
   const avatar = (size: string, text: string) =>
     showPhoto ? (
-      // eslint-disable-next-line @next/next/no-img-element
       <img
         src={user!.photoURL}
         alt={displayName}
@@ -320,7 +317,6 @@ export default function Profile() {
           <div className="pointer-events-none absolute inset-x-0 top-0 h-[26rem] bg-[radial-gradient(60%_100%_at_50%_0%,rgba(129,140,248,0.09),transparent)]" />
         </div>
 
-        {/* ---------- Top bar ---------- */}
         <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-[#09090b]/70 backdrop-blur-xl">
           <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-10">
             <div className="flex items-center gap-2.5 md:hidden">
@@ -369,7 +365,6 @@ export default function Profile() {
         {toggleLogout && <ModelLogout settoggle={setToggleLogout} />}
 
         <main className="relative z-10 mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
-          {/* ---------- Heading row ---------- */}
           <section className="fs-rise flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="text-sm font-medium text-indigo-300">Account</p>
