@@ -6,7 +6,6 @@ import { NextRequest, NextResponse } from "next/server";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-// Reuse the model between warm serverless invocations
 let extractorPromise: Promise<any> | null = null;
 
 async function getExtractor() {

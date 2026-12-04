@@ -708,72 +708,92 @@ export default class dbService {
 
 
 
+
   async feedbackClustering(userId: string) {
     try {
       const userDocRef = doc(db, "USERS", userId);
-
       const docSnap = await getDoc(userDocRef);
 
-      if (docSnap.exists()) {
-        const websites = docSnap.data().websites || [];
-
-        if (websites.length === 0) {
-          return;
-        }
-
-        const updatedWebsites = [];
-
-        for (const website of websites) {
-          console.log("WEBSITE:", website);
-          console.log("FEEDBACK:", website.feedback);
-
-          const feedbacks = website.feedback || [];
-
-          const sentences: string[] = [];
-          for (const feedback of feedbacks) {
-            sentences.push(feedback.feedback);
-          }
-
-          if (sentences.length === 0) {
-            updatedWebsites.push(website);
-            continue;
-          }
-          const response = await fetch("/api/cluster", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({ sentences }),
-          });
-
-          const data = await response.json();
-
-          if (!response.ok) {
-            console.error("Cluster API failed:", data);
-            throw new Error(data.error || `API failed: ${response.status}`);
-          }
-
-          updatedWebsites.push({
-            ...website,
-            aiinsights: Object.values(data.clusters).map(
-              (cluster: any) => cluster[0]
-            ),
-          });
-        }
-
-        await updateDoc(userDocRef, {
-          websites: updatedWebsites,
-        });
-
-        return updatedWebsites;
-
-      } else {
+      if (!docSnap.exists()) {
         console.log("User does not exist");
         return false;
       }
 
+      const websites = docSnap.data().websites || [];
+
+      if (websites.length === 0) return;
+
+      const updatedWebsites = [];
+
+      for (const website of websites) {
+        const feedbacks = website.feedback || [];
+
+        const sentences: string[] = feedbacks
+          .map((feedback: any) => feedback.feedback)
+          .filter((feedback: any) => typeof feedback === "string" && feedback.trim());
+
+        if (sentences.length === 0) {
+          updatedWebsites.push(website);
+          continue;
+        }
+
+        const response = await fetch("/api/cluster", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ sentences }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || `Cluster API failed: ${response.status}`);
+        }
+
+        const clusters = Object.values(data.clusters) as string[][];
+        const aiinsights: string[] = [];
+
+        for (const cluster of clusters) {
+          if (!cluster.length) continue;
+
+          const aiResponse = await fetch(
+            "https://user-conversation-worker.chrahulofficial.workers.dev",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                message: cluster[0],
+              }),
+            }
+          );
+
+          const aiData = await aiResponse.json();
+
+          if (!aiResponse.ok) {
+            throw new Error(aiData.error || "Cloudflare AI failed");
+          }
+
+          aiinsights.push(aiData.response);
+        }
+
+        updatedWebsites.push({
+          ...website,
+          aiinsights,
+        });
+      }
+
+      await updateDoc(userDocRef, {
+        websites: updatedWebsites,
+      });
+
+      return updatedWebsites;
+
     } catch (error) {
-      console.log(error);
+      console.error("Feedback clustering error:", error);
+      throw error;
     }
   }
 
