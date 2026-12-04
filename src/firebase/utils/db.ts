@@ -736,7 +736,6 @@ export default class dbService {
             updatedWebsites.push(website);
             continue;
           }
-
           const response = await fetch("/api/cluster", {
             method: "POST",
             headers: {
@@ -745,11 +744,12 @@ export default class dbService {
             body: JSON.stringify({ sentences }),
           });
 
-          if (!response.ok) {
-            throw new Error(`API failed with status ${response.status}`);
-          }
-
           const data = await response.json();
+
+          if (!response.ok) {
+            console.error("Cluster API failed:", data);
+            throw new Error(data.error || `API failed: ${response.status}`);
+          }
 
           updatedWebsites.push({
             ...website,
