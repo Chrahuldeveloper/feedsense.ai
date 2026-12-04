@@ -1,5 +1,5 @@
 
-const feedbackHandler = {
+export default {
   async fetch(request, env) {
     const headers = {
       "Access-Control-Allow-Origin": "*",
@@ -12,62 +12,60 @@ const feedbackHandler = {
       return new Response(null, { status: 204, headers });
     }
 
-    if (request.method !== "POST") {
-      return Response.json(
-        { error: "Method not allowed" },
-        { status: 405, headers }
-      );
-    }
-
     try {
       const { message } = await request.json();
 
-      if (!message || typeof message !== "string") {
+      if (!message) {
         return Response.json(
-          { error: "Feedback message is required" },
+          { error: "Message is required" },
           { status: 400, headers }
         );
       }
 
-      const aiResponse = await env.AI.run(
-        "@cf/meta/llama-3.1-8b-instruct",
+      console.log("INPUT:", message);
+
+      const result = await env.AI.run(
+        "@cf/meta/llama-3.1-8b-instruct-fast",
         {
           messages: [
             {
               role: "system",
-              content: `You are a product feedback analyst.
-              Convert user feedback into ONE clear, actionable
-              website improvement suggestion.
-              Keep it concise, meaningful and specific.
-              Return only one sentence.
-              Do not explain or add any extra text.`,
+              content: "You are a product feedback analyst. Generate one short, actionable website improvement suggestion. Return only one sentence."
             },
             {
               role: "user",
-              content: `Generate an improvement suggestion based on this feedback: ${message}`,
-            },
+              content: message
+            }
           ],
           max_tokens: 80,
-          temperature: 0.2,
+          temperature: 0.2
         }
       );
 
+      console.log("AI RESULT:", JSON.stringify(result));
+
+      const suggestion = result?.response?.trim();
+
+      if (!suggestion) {
+        throw new Error(
+          "Empty AI response: " + JSON.stringify(result)
+        );
+      }
+
       return Response.json(
-        {
-          response: aiResponse.response.trim(),
-        },
+        { response: suggestion },
         { headers }
       );
 
     } catch (error) {
-      console.error("AI ERROR:", error);
+      console.error("WORKER FAILURE:", error);
 
       return Response.json(
-        { error: "Failed to generate insight" },
+        {
+          error: error.message || String(error)
+        },
         { status: 500, headers }
       );
     }
-  },
+  }
 };
-
-export default feedbackHandler;

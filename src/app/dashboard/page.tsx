@@ -24,7 +24,7 @@ const Page = () => {
         const feedback = await db.fetchFeedbacks(user.uid);
         console.log(feedback);
         await axios.post(
-          "http://localhost:3000/api/generateFeedback",
+          "/api/generateFeedback",
           { feedback }
         );
       } catch (error) {
