@@ -370,15 +370,16 @@ const Table = () => {
 
   useEffect(() => {
     const generateInsignts = async () => {
+      if (!loading && user) {
+        try {
+          console.log(user?.uid!)
+          await db1.feedbackClustering(user.uid)
+          console.log("generated")
+        } catch (error) {
+          console.log(error)
+        }
 
-      try {
-        console.log(user?.uid!)
-        await db1.feedbackClustering(user?.uid!)
-        console.log("generated")
-      } catch (error) {
-        console.log(error)
       }
-
     }
 
     generateInsignts()
