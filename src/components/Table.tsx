@@ -367,25 +367,23 @@ const Table = () => {
     checkPlan();
   }, [loading, user]);
 
+useEffect(() => {
+  const generateInsights = async () => {
+    if (!loading && user?.uid) {
+      try {
+        console.log("User ID:", user.uid);
 
-  useEffect(() => {
-    const generateInsignts = async () => {
-      if (!loading && user) {
-        try {
-          console.log(user?.uid!)
-          await db1.feedbackClustering(user.uid)
-          console.log("generated")
-        } catch (error) {
-          console.log(error)
-        }
+        await db1.feedbackClustering(user.uid);
 
+        console.log("Generated");
+      } catch (error) {
+        console.error("Clustering error:", error);
       }
     }
+  };
 
-    generateInsignts()
-  }, [])
-
-
+  generateInsights();
+}, [loading, user?.uid]);
   useEffect(() => {
     const fetchDetails = async () => {
       if (!user || loading) return;
