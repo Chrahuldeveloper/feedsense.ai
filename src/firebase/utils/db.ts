@@ -707,7 +707,32 @@ export default class dbService {
   }
 
 
+async fetchInsights(userId: string, websiteId: string) {
+  try {
+    const userDocRef = doc(db, "USERS", userId);
+    const docSnap = await getDoc(userDocRef);
 
+    if (!docSnap.exists()) {
+      return [];
+    }
+
+    const websites = docSnap.data().websites || [];
+
+    const website = websites.find(
+      (website: any) => website.id === websiteId
+    );
+
+    if (!website) {
+      return [];
+    }
+
+    return website.aiinsights || [];
+
+  } catch (error) {
+    console.error("Error fetching insights:", error);
+    return [];
+  }
+}
 
   async feedbackClustering(userId: string) {
     try {
@@ -796,7 +821,6 @@ export default class dbService {
       throw error;
     }
   }
-
 
 
 

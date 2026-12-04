@@ -66,6 +66,31 @@ interface Bug {
 
 type Feature = Bug;
 
+interface Insight {
+  text: string;
+  source?: string;
+  emotion?: string;
+}
+
+// Turns whatever is stored in website.aiinsights into a predictable shape.
+// Handles plain strings and objects with common field names.
+const normalizeInsight = (raw: any): Insight => {
+  if (typeof raw === "string") return { text: raw };
+  const text =
+    raw?.response ??
+    raw?.insight ??
+    raw?.parsedFeedback?.response ??
+    raw?.summary ??
+    raw?.title ??
+    raw?.text ??
+    JSON.stringify(raw);
+  return {
+    text: String(text),
+    source: raw?.feedback ?? raw?.source ?? raw?.originalFeedback ?? undefined,
+    emotion: raw?.emotion ?? raw?.sentiment ?? undefined,
+  };
+};
+
 const Theme = () => (
   <style>{`
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
@@ -111,6 +136,8 @@ const Page = () => {
     loading: boolean;
   };
   const [feedbackData, setFeedbackData] = useState<Feedback[]>([]);
+  const [insights, setInsights] = useState<Insight[]>([]);
+  const [insightsLoading, setInsightsLoading] = useState<boolean>(false);
   const [HappyCount, setHappyCount] = useState<number>(0);
   const [NeutralCount, setNeutralCount] = useState<number>(0);
   const [SadCount, setSadCount] = useState<number>(0);
@@ -123,6 +150,8 @@ const Page = () => {
   const getdata = searchParams?.get("feedback");
   const getName = searchParams?.get("name")!;
   const getPlan = searchParams?.get("Plan")!;
+  // The website's id in USERS/{uid}.websites[].id — adjust the param name if yours differs
+  const websiteId = searchParams?.get("id") || searchParams?.get("websiteId") || "";
   const db = new dbService();
   // If your db1 is a different instance/import, replace this line with your own db1
   const db1: any = db;
@@ -165,6 +194,19 @@ const Page = () => {
         hoverOffset: 4,
       },
     ],
+  };
+
+  const loadInsights = async () => {
+    if (!user?.uid || !websiteId) return;
+    try {
+      setInsightsLoading(true);
+      const raw = await db1.fetchInsights(user.uid, websiteId);
+      setInsights((Array.isArray(raw) ? raw : []).map(normalizeInsight));
+    } catch (error) {
+      console.error("Error loading insights:", error);
+    } finally {
+      setInsightsLoading(false);
+    }
   };
 
   const getBugsData = async () => {
@@ -236,6 +278,7 @@ const Page = () => {
       console.log("User ID:", user.uid);
       await db1.feedbackClustering(user.uid);
       console.log("Generated");
+      await loadInsights();
     } catch (error) {
       console.error("Clustering error:", error);
     } finally {
@@ -248,12 +291,15 @@ const Page = () => {
     getsetFeatureData();
   }, [user]);
 
+  useEffect(() => {
+    loadInsights();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.uid, websiteId]);
+
   const total = HappyCount + NeutralCount + SadCount;
   const initial = (user?.displayName || "U").charAt(0).toUpperCase();
   const isBasic = getPlan === "Basic";
-  const insightCount = feedbackData.filter(
-    (f) => f?.parsedFeedback?.response
-  ).length;
+  const insightCount = insights.length;
 
   const sentiments = [
     { l: "Happy", v: HappyCount, bar: "from-emerald-400 to-teal-400", dot: "bg-emerald-400" },
@@ -266,9 +312,7 @@ const Page = () => {
   const [pageNo, setPageNo] = useState(0);
   const PAGE_SIZE = 8;
 
-  const insightRows = feedbackData
-    .map((fb, idx) => ({ fb, idx }))
-    .filter((r) => r.fb?.parsedFeedback?.response);
+  const insightRows = insights.map((ins, idx) => ({ ins, idx }));
 
   const counts: Record<Tab, number> = {
     insights: insightRows.length,
@@ -380,7 +424,6 @@ const Page = () => {
             </div>
           </header>
 
-          {/* FIX 1: w-full + min-w-0 so the content column can shrink and the table scrolls inside its own box */}
           <main className="relative z-10 mx-auto w-full min-w-0 max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
             <section className="fst-rise">
               <Link
@@ -491,7 +534,6 @@ const Page = () => {
               </div>
             </section>
 
-            {/* FIX 1 (cont.): min-w-0 on every wrapper around the table */}
             <section className="fst-rise min-w-0" style={{ animationDelay: "0.14s" }}>
               <div className="min-w-0 rounded-3xl p-px bg-white/10">
                 <div className="min-w-0 overflow-hidden rounded-[23px] bg-[#111113]">
@@ -536,10 +578,10 @@ const Page = () => {
                     <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-500">
                       {tab === "insights" && (
                         <>
-                          {generating && (
+                          {(generating || insightsLoading) && (
                             <span className="inline-flex items-center gap-2 rounded-full bg-indigo-400/10 px-3 py-1.5 font-medium text-indigo-300 ring-1 ring-inset ring-indigo-400/25">
                               <span className="fst-blink h-1.5 w-1.5 rounded-full bg-indigo-300" />
-                              AI analyzing...
+                              {generating ? "AI analyzing..." : "Loading insights..."}
                             </span>
                           )}
                           <button
@@ -571,7 +613,6 @@ const Page = () => {
                     </Link>
                   )}
 
-                  {/* FIX 2: explicit x/y scrolling, touch scrolling, and contained overscroll */}
                   <div className="max-h-[28rem] w-full overflow-x-auto overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] [scrollbar-color:#27272a_transparent] [scrollbar-width:thin]">
                     <table className="w-full min-w-[780px] border-collapse text-sm">
                       <thead className="sticky top-0 z-10 bg-[#141416]/95 backdrop-blur">
@@ -611,7 +652,9 @@ const Page = () => {
                               <Empty
                                 text={
                                   tab === "insights"
-                                    ? "No Analysis Yet"
+                                    ? insightsLoading
+                                      ? "Loading insights..."
+                                      : "No Analysis Yet — click Generate Insights"
                                     : tab === "feedback"
                                     ? "No Feedbacks Yet"
                                     : tab === "bugs"
@@ -624,7 +667,7 @@ const Page = () => {
                         )}
 
                         {tab === "insights" &&
-                          insightRows.slice(start, end).map(({ fb, idx }, n) => (
+                          insightRows.slice(start, end).map(({ ins, idx }, n) => (
                             <tr
                               key={idx}
                               className="group transition-colors hover:bg-white/[0.035]"
@@ -639,24 +682,28 @@ const Page = () => {
                                   </span>
                                   <p
                                     className={`line-clamp-3 leading-6 text-zinc-200 ${
-                                      getPlan === "Basic" ? "select-none blur-sm" : ""
+                                      isBasic ? "select-none blur-sm" : ""
                                     }`}
                                   >
-                                    {fb.parsedFeedback!.response.replace(/"/g, "")}
+                                    {ins.text.replace(/"/g, "")}
                                   </p>
                                 </div>
                               </td>
                               <td className={`${tdClass} max-w-[16rem]`}>
-                                <p className="line-clamp-2 text-zinc-400">{fb.feedback}</p>
+                                {ins.source ? (
+                                  <p className="line-clamp-2 text-zinc-400">{ins.source}</p>
+                                ) : (
+                                  <span className="text-zinc-600">–</span>
+                                )}
                               </td>
                               <td className={tdClass}>
-                                {fb.emotion ? (
+                                {ins.emotion ? (
                                   <span
                                     className={`inline-block rounded-full px-3 py-1 text-xs font-semibold capitalize ring-1 ring-inset ${emotionTone(
-                                      fb.emotion
+                                      ins.emotion
                                     )}`}
                                   >
-                                    {fb.emotion}
+                                    {ins.emotion}
                                   </span>
                                 ) : (
                                   <span className="text-zinc-600">–</span>
@@ -667,11 +714,11 @@ const Page = () => {
                                   <RxCross2
                                     size={34}
                                     className={`cursor-pointer rounded-lg border border-white/10 p-2 text-rose-400 transition hover:border-rose-400/40 hover:bg-rose-500/15 ${
-                                      getPlan === "Basic" ? "cursor-not-allowed opacity-50" : ""
+                                      isBasic ? "cursor-not-allowed opacity-50" : ""
                                     }`}
                                     onClick={() => {
-                                      if (getPlan !== "Basic") {
-                                        setFeedbackData((prev) =>
+                                      if (!isBasic) {
+                                        setInsights((prev) =>
                                           prev.filter((_, i) => i !== idx)
                                         );
                                       }
@@ -680,22 +727,22 @@ const Page = () => {
                                   <FiCheck
                                     size={34}
                                     className={`cursor-pointer rounded-lg border border-white/10 p-2 text-emerald-400 transition hover:border-emerald-400/40 hover:bg-emerald-500/15 ${
-                                      getPlan === "Basic" ? "cursor-not-allowed opacity-50" : ""
+                                      isBasic ? "cursor-not-allowed opacity-50" : ""
                                     }`}
                                     onClick={async () => {
-                                      if (getPlan === "Basic") return;
+                                      if (isBasic) return;
                                       try {
                                         setisloading(true);
-                                        if (fb.parsedFeedback?.response) {
+                                        if (ins.source) {
                                           await db.handleStatusChange(
                                             user!,
                                             "Completed",
-                                            fb.feedback,
+                                            ins.source,
                                             getName
                                           );
                                         }
 
-                                        setFeedbackData((prev) =>
+                                        setInsights((prev) =>
                                           prev.filter((_, i) => i !== idx)
                                         );
                                       } catch (error) {
