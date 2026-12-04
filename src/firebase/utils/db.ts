@@ -724,8 +724,8 @@ export default class dbService {
         const updatedWebsites = [];
 
         for (const website of websites) {
-        console.log("WEBSITE:", website);
-        console.log("FEEDBACK:", website.feedback);
+          console.log("WEBSITE:", website);
+          console.log("FEEDBACK:", website.feedback);
 
           const feedbacks = website.feedback || [];
 
@@ -755,7 +755,9 @@ export default class dbService {
 
           updatedWebsites.push({
             ...website,
-            aiinsights: data.clusters,
+            aiinsights: Object.values(data.clusters).map(
+              (cluster: any) => cluster[0]
+            ),
           });
         }
 
