@@ -115,6 +115,7 @@ const Page = () => {
   const [NeutralCount, setNeutralCount] = useState<number>(0);
   const [SadCount, setSadCount] = useState<number>(0);
   const [isloading, setisloading] = useState<boolean>(false);
+  const [generating, setGenerating] = useState<boolean>(false);
   const [toggleLogout, setToggleLogout] = useState(false);
   const [toggle, setToggle] = useState(true);
   const [bugsdata, setbugsdata] = useState<Bug[]>([]);
@@ -123,6 +124,8 @@ const Page = () => {
   const getName = searchParams?.get("name")!;
   const getPlan = searchParams?.get("Plan")!;
   const db = new dbService();
+  // If your db1 is a different instance/import, replace this line with your own db1
+  const db1: any = db;
 
   useEffect(() => {
     if (getdata) {
@@ -223,6 +226,20 @@ const Page = () => {
     } catch (error) {
       console.log(error);
       setisloading(false);
+    }
+  };
+
+  const handleGenerateInsights = async () => {
+    if (loading || !user?.uid || generating) return;
+    try {
+      setGenerating(true);
+      console.log("User ID:", user.uid);
+      await db1.feedbackClustering(user.uid);
+      console.log("Generated");
+    } catch (error) {
+      console.error("Clustering error:", error);
+    } finally {
+      setGenerating(false);
     }
   };
 
@@ -516,12 +533,29 @@ const Page = () => {
                       })}
                     </div>
 
-                    <div className="flex items-center gap-3 text-xs text-zinc-500">
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-500">
                       {tab === "insights" && (
-                        <span className="inline-flex items-center gap-2 rounded-full bg-indigo-400/10 px-3 py-1.5 font-medium text-indigo-300 ring-1 ring-inset ring-indigo-400/25">
-                          <span className=" h-1.5 w-1.5 rounded-full bg-indigo-300" />
-                          AI analyzing...
-                        </span>
+                        <>
+                          {generating && (
+                            <span className="inline-flex items-center gap-2 rounded-full bg-indigo-400/10 px-3 py-1.5 font-medium text-indigo-300 ring-1 ring-inset ring-indigo-400/25">
+                              <span className="fst-blink h-1.5 w-1.5 rounded-full bg-indigo-300" />
+                              AI analyzing...
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={handleGenerateInsights}
+                            disabled={generating || loading || !user?.uid}
+                            className="inline-flex items-center gap-2 rounded-xl bg-indigo-500 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/20 transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-60"
+                          >
+                            {generating ? (
+                              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                            ) : (
+                              <HiOutlineSparkles size={16} />
+                            )}
+                            {generating ? "Generating..." : "Generate Insights"}
+                          </button>
+                        </>
                       )}
                       <span className="tabular-nums">{totalRows} records</span>
                     </div>

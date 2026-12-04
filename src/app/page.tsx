@@ -142,7 +142,6 @@ const SpotCard = ({
   </div>
 );
 
-/* ---------- hero product preview: a live replica of the real dashboard ---------- */
 
 type Sent = "Positive" | "Neutral" | "Negative";
 
@@ -160,7 +159,6 @@ const sentStyle: Record<Sent, string> = {
   Negative: "bg-rose-400/10 text-rose-300 ring-rose-400/25",
 };
 
-/* eased 0 -> to over time, used to animate the replica on load */
 const useTween = (to: number, delay = 500, dur = 1500) => {
   const [v, setV] = useState(0);
   useEffect(() => {
@@ -181,7 +179,6 @@ const useTween = (to: number, delay = 500, dur = 1500) => {
   return v;
 };
 
-/* --- dashboard pieces, same markup and classes as the real dashboard --- */
 type DTone = "cyan" | "violet" | "emerald" | "amber";
 const dTones: Record<DTone, { text: string; bar: string; dot: string }> = {
   cyan: { text: "text-indigo-300", bar: "from-indigo-400 to-indigo-500", dot: "bg-indigo-400" },
@@ -280,7 +277,6 @@ const DGauge = ({ percent }: { percent: number }) => {
   );
 };
 
-/* demo numbers (kept constant so the real Analytics chart stays stable) */
 const DEMO = { websites: 3, feedback: 128, done: 42, pending: 13 };
 
 const LiveDemo = () => {
@@ -303,7 +299,6 @@ const LiveDemo = () => {
 
   return (
     <div className="overflow-hidden rounded-[21px] bg-[#0e0e11] text-left">
-      {/* window chrome */}
       <div className="relative flex items-center gap-2 border-b border-white/[0.07] px-4 py-3">
         <div className="absolute inset-x-16 top-0 h-px bg-gradient-to-r from-transparent via-white/50 to-transparent" />
         <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
@@ -319,7 +314,6 @@ const LiveDemo = () => {
       </div>
 
       <div className="flex max-h-[46rem] overflow-hidden bg-[#09090b]">
-        {/* sidebar: same markup and classes as the real SideBar */}
         <aside className="hidden w-64 shrink-0 flex-col overflow-hidden border-r border-white/[0.07] bg-[#07090d]/90 px-4 py-6 lg:flex">
           <div className="relative flex items-center gap-3 px-2">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-indigo-500 text-white">
@@ -386,14 +380,12 @@ const LiveDemo = () => {
           </div>
         </aside>
 
-        {/* dashboard */}
         <div className="relative min-w-0 flex-1">
           <div
             aria-hidden
             className="pointer-events-none absolute inset-x-0 top-0 h-[26rem] bg-[radial-gradient(60%_100%_at_50%_0%,rgba(129,140,248,0.09),transparent)]"
           />
 
-          {/* new feedback toast */}
           <div
             key={n}
             className="fsh-toast pointer-events-none absolute right-4 top-3 z-20 hidden w-72 items-center gap-3 rounded-xl border border-white/10 bg-[#111113]/95 p-3 shadow-xl shadow-black/40 backdrop-blur sm:flex"
@@ -416,7 +408,6 @@ const LiveDemo = () => {
             </div>
           </div>
 
-          {/* top bar */}
           <header className="relative z-10 border-b border-white/[0.06] bg-[#09090b]/70 backdrop-blur-xl">
             <div className="flex h-16 items-center justify-between px-4 sm:px-6">
               <div className="flex items-center gap-2.5 md:hidden">
@@ -450,7 +441,6 @@ const LiveDemo = () => {
           </header>
 
           <main className="relative z-10 space-y-6 px-4 py-8 sm:px-6">
-            {/* heading row */}
             <section className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="text-sm font-medium text-indigo-300">
@@ -469,7 +459,6 @@ const LiveDemo = () => {
               </span>
             </section>
 
-            {/* KPI strip */}
             <section>
               <DSurface>
                 <div className="grid grid-cols-2 divide-white/[0.07] lg:grid-cols-4 lg:divide-x [&>div:nth-child(n+3)]:border-t [&>div:nth-child(n+3)]:border-white/[0.07] lg:[&>div:nth-child(n+3)]:border-t-0 [&>div:nth-child(even)]:border-l [&>div:nth-child(even)]:border-white/[0.07] lg:[&>div:nth-child(even)]:border-l-0">
@@ -507,7 +496,6 @@ const LiveDemo = () => {
               </DSurface>
             </section>
 
-            {/* analytics + gauge + quick actions */}
             <section className="grid gap-6 lg:grid-cols-3">
               <div className="lg:col-span-2">
                 <Analytics
@@ -584,7 +572,6 @@ const LiveDemo = () => {
   );
 };
 
-/* ---------- "Live in three steps" vignettes ---------- */
 const StepVisual = ({ i }: { i: number }) => {
   if (i === 0)
     return (
@@ -711,7 +698,6 @@ const Page = () => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const id = setInterval(() => setWi((i) => (i + 1) % words.length), 2600);
     return () => clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const onHeroMove = (e: React.MouseEvent<HTMLElement>) => {
