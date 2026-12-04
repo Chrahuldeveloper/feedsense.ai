@@ -12,10 +12,6 @@ import {
   FiChevronRight,
   FiExternalLink,
   FiX,
-  FiGlobe,
-  FiMessageSquare,
-  FiBarChart2,
-  FiAward,
 } from "react-icons/fi";
 import { CiGlobe, CiMenuFries } from "react-icons/ci";
 import Link from "next/link";
@@ -37,14 +33,13 @@ interface User {
 }
 
 interface WebsiteData {
+  id: string,
   name: string;
   url: string;
   type: string;
   image: string;
   feedback?: string[];
 }
-
-/* ---------- UI-only helpers ---------- */
 
 const Theme = () => (
   <style>{`
@@ -152,6 +147,7 @@ export default function Showwebsites() {
         console.log("Fetched Websites Data from Firestore:", data);
 
         const transformedData = data.map((item: any) => ({
+          id: item.id || "",
           name: item.name || "",
           url: item.url || "",
           type: item.type || "",
@@ -393,11 +389,10 @@ export default function Showwebsites() {
                             setTypeFilter(x.k);
                             setPageNo(0);
                           }}
-                          className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
-                            typeFilter === x.k
+                          className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${typeFilter === x.k
                               ? "bg-white/10 text-white"
                               : "text-zinc-500 hover:text-zinc-300"
-                          }`}
+                            }`}
                         >
                           {x.l}
                         </button>
@@ -488,9 +483,8 @@ export default function Showwebsites() {
                             <td className="px-6 py-4">
                               <div className="flex min-w-0 items-center gap-3.5">
                                 <span
-                                  className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-sm font-bold text-white ${
-                                    avatarGradients[(start + i) % avatarGradients.length]
-                                  }`}
+                                  className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-sm font-bold text-white ${avatarGradients[(start + i) % avatarGradients.length]
+                                    }`}
                                 >
                                   {(site?.name || "?").charAt(0).toUpperCase()}
                                 </span>
@@ -564,6 +558,7 @@ export default function Showwebsites() {
                                 href={{
                                   pathname: "/dashboard/tasks",
                                   query: {
+                                    id: site?.id,
                                     feedback: JSON.stringify(site?.feedback || []),
                                     name: site?.name,
                                     image: site?.image,
