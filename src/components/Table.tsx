@@ -372,6 +372,7 @@ const Table = () => {
     const generateInsignts = async () => {
 
       try {
+        console.log(user?.uid!)
         await db1.feedbackClustering(user?.uid!)
         console.log("generated")
       } catch (error) {

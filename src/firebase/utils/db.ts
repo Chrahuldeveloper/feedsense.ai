@@ -724,6 +724,8 @@ export default class dbService {
         const updatedWebsites = [];
 
         for (const website of websites) {
+        console.log("WEBSITE:", website);
+        console.log("FEEDBACK:", website.feedback);
 
           const feedbacks = website.feedback || [];
 
